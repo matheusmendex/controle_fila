@@ -37,7 +37,10 @@ const iso = date => new Date(date).toISOString();
 
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'e6-fila-api' }));
 app.get('/retirar-senha', (_req, res) => res.sendFile(path.join(publicDir, 'retirar-senha.html')));
-app.get('/painel-retirada', (_req, res) => res.sendFile(path.join(publicDir, 'painel-retirada.html')));
+app.get('/painel-retirada', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(path.join(publicDir, 'painel-retirada.html'));
+});
 
 const deviceAuth = asyncRoute(async (req, res, next) => {
   const provided = Buffer.from(req.get('x-device-key') || '');
