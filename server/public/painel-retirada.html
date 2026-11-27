@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#102a22" />
+    <meta name="description" content="Painel de senhas emitidas pelo botão físico E6-FILA." />
+    <title>Senha emitida · E6-FILA</title>
+    <link rel="stylesheet" href="/painel-retirada.css" />
+    <script src="/painel-retirada.js" defer></script>
+  </head>
+  <body>
+    <main class="screen" aria-live="polite">
+      <header class="topbar">
+        <div class="brand"><span class="mark">E6</span><span>E6-FILA</span></div>
+        <div class="live"><span class="dot"></span><span id="connection">CONECTANDO</span></div>
+      </header>
+
+      <section class="content">
+        <p class="eyebrow">AUTOATENDIMENTO</p>
+        <h1 id="headline">Retire sua senha<br />no botão ao lado</h1>
+        <p id="subtitle" class="subtitle">O número aparecerá nesta tela assim que o botão físico for pressionado.</p>
+
+        <article id="latest" class="ticket" hidden>
+          <div class="ticket-head"><span id="type" class="type">SENHA COMUM</span><span id="time" class="time"></span></div>
+          <p class="ticket-label">SUA SENHA</p>
+          <div id="code" class="code">—</div>
+          <p class="photo-hint">Tire uma foto agora para guardar seu número.</p>
+          <div class="countdown"><span id="remaining"></span><span> · este número ficará visível por 1 minuto</span></div>
+        </article>
+
+        <section id="recent-section" class="recent-section" hidden>
+          <h2>Outras senhas emitidas agora</h2>
+          <div id="recent" class="recent"></div>
+        </section>
+        <p id="error" class="error" hidden>Sem conexão com o servidor. Tentando novamente…</p>
+      </section>
+
+      <footer>Acompanhe as chamadas no painel de atendimento.</footer>
+    </main>
+  </body>
+</html>

@@ -37,6 +37,7 @@ const iso = date => new Date(date).toISOString();
 
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'e6-fila-api' }));
 app.get('/retirar-senha', (_req, res) => res.sendFile(path.join(publicDir, 'retirar-senha.html')));
+app.get('/painel-retirada', (_req, res) => res.sendFile(path.join(publicDir, 'painel-retirada.html')));
 
 const deviceAuth = asyncRoute(async (req, res, next) => {
   const provided = Buffer.from(req.get('x-device-key') || '');
@@ -155,6 +156,18 @@ app.get('/api/dashboard', asyncRoute(async (_req, res) => {
     dispositivo: { online: Boolean(deviceAt && Date.now() - deviceAt.getTime() < 15000), ultima_comunicacao: device?.ultima_comunicacao || null },
     indicadores: { aguardando: count || 0, espera_media_minutos: mins(done || [], 'emitida_em', 'chamada_em'), atendimento_medio_minutos: mins(attended, 'inicio_em', 'fim_em') },
   });
+}));
+
+app.get('/api/public/senhas-recentes', asyncRoute(async (_req, res) => {
+  const since = new Date(Date.now() - 60_000).toISOString();
+  const { data, error } = await supabase.from('senhas')
+    .select('id,codigo,tipo,emitida_em')
+    .gte('emitida_em', since)
+    .order('emitida_em', { ascending: false })
+    .limit(10);
+  if (error) throw error;
+  res.set('Cache-Control', 'no-store');
+  res.json({ senhas: data || [], validade_segundos: 60 });
 }));
 
 app.get('/api/tickets/:codigo', asyncRoute(async (req, res) => {
