@@ -10,17 +10,50 @@ const recentNode = document.querySelector('#recent');
 const connectionNode = document.querySelector('#connection');
 const errorNode = document.querySelector('#error');
 const lifetimeMs = 60_000;
+const ackStorageKey = 'e6fila-painel-retirada-confirmadas';
+let acknowledged = new Set();
+let currentTickets = [];
+
+try {
+  const saved = JSON.parse(localStorage.getItem(ackStorageKey) || '[]');
+  if (Array.isArray(saved)) acknowledged = new Set(saved.map(String).slice(-100));
+} catch {
+  acknowledged = new Set();
+}
+
+function confirmTicket(id) {
+  acknowledged.add(String(id));
+  const saved = [...acknowledged].slice(-100);
+  acknowledged = new Set(saved);
+  try { localStorage.setItem(ackStorageKey, JSON.stringify(saved)); } catch { /* A confirmação ainda funciona na tela atual. */ }
+  render(currentTickets);
+}
+
+function pendingTickets(tickets) {
+  return tickets
+    .filter(ticket => !acknowledged.has(String(ticket.id))
+      && Date.now() - new Date(ticket.emitida_em).getTime() < lifetimeMs)
+    .sort((a, b) => new Date(a.emitida_em).getTime() - new Date(b.emitida_em).getTime());
+}
 
 function render(tickets) {
   const now = Date.now();
+  currentTickets = tickets;
   const recent = tickets.filter(ticket => now - new Date(ticket.emitida_em).getTime() < lifetimeMs);
-  const newest = recent[0];
+  // Keep the first unconfirmed ticket in the large slot; later presses wait in order.
+  const pending = pendingTickets(tickets);
+  const newest = pending[0];
 
   if (!newest) {
     ticketCard.hidden = true;
     recentSection.hidden = true;
-    headline.innerHTML = 'Retire sua senha<br>no botão ao lado';
-    subtitle.textContent = 'O número aparecerá nesta tela assim que o botão físico for pressionado.';
+    if (recent.length) {
+      headline.textContent = 'Pronto para a próxima senha';
+      subtitle.textContent = 'Aperte o botão físico para emitir a próxima senha.';
+    } else {
+      headline.innerHTML = 'Retire sua senha<br>no botão ao lado';
+      subtitle.textContent = 'O número aparecerá nesta tela assim que o botão físico for pressionado.';
+    }
     return;
   }
 
@@ -33,7 +66,7 @@ function render(tickets) {
   const newestRemaining = Math.max(0, Math.ceil((lifetimeMs - (now - new Date(newest.emitida_em).getTime())) / 1000));
   remainingNode.textContent = `${newestRemaining}s`;
 
-  const others = recent.slice(1);
+  const others = pending.slice(1);
   recentSection.hidden = others.length === 0;
   recentNode.replaceChildren(...others.map(ticket => {
     const item = document.createElement('span');
@@ -42,6 +75,11 @@ function render(tickets) {
     return item;
   }));
 }
+
+document.querySelector('#ack-ticket').addEventListener('click', () => {
+  const current = pendingTickets(currentTickets)[0];
+  if (current) confirmTicket(current.id);
+});
 
 async function refresh() {
   try {
