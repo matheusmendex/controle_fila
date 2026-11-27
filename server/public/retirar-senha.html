@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#123b32" />
+    <meta name="description" content="Retire e acompanhe sua senha E6-FILA pelo celular." />
+    <title>Retirar senha · E6-FILA</title>
+    <link rel="stylesheet" href="/retirar-senha.css" />
+    <script src="/retirar-senha.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="brand"><span class="brand-mark" aria-hidden="true">E6</span><span>E6-FILA</span></header>
+
+      <section id="choose" class="panel">
+        <p class="eyebrow">ATENDIMENTO</p>
+        <h1>Pegue sua senha</h1>
+        <p class="intro">Escolha o tipo de atendimento. Seu número aparecerá aqui para você salvar no celular.</p>
+        <div class="choices">
+          <button class="choice" type="button" data-type="comum">
+            <span class="choice-title">Senha comum</span>
+            <span class="choice-detail">Atendimento geral</span>
+          </button>
+          <button class="choice choice-priority" type="button" data-type="prioritaria">
+            <span class="choice-title">Senha prioritária</span>
+            <span class="choice-detail">Para quem tem direito à prioridade</span>
+          </button>
+        </div>
+        <p class="error" role="alert" hidden></p>
+        <p class="privacy">Não precisa criar conta nem informar dados pessoais.</p>
+      </section>
+
+      <section id="receipt" class="panel receipt" hidden aria-live="polite">
+        <p class="eyebrow">GUARDE ESTE NÚMERO</p>
+        <h1>Sua senha</h1>
+        <div id="ticket-code" class="ticket-code">—</div>
+        <p id="ticket-type" class="ticket-type"></p>
+        <div class="status-box">
+          <strong id="ticket-status">Consultando fila…</strong>
+          <span id="ticket-position"></span>
+        </div>
+        <p class="save-hint">Salve a imagem ou tire uma captura de tela para não perder sua senha.</p>
+        <div class="receipt-actions">
+          <button id="save-ticket" class="primary" type="button">Salvar senha como imagem</button>
+          <button id="share-ticket" class="secondary" type="button">Compartilhar senha</button>
+          <button id="new-ticket" class="link-button" type="button">Voltar</button>
+        </div>
+        <p class="error" role="alert" hidden></p>
+      </section>
+
+      <footer>Fique atento ao painel de chamadas e ao anúncio do atendente.</footer>
+    </main>
+  </body>
+</html>

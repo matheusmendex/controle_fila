@@ -79,7 +79,11 @@ O sketch usa `WiFiClientSecure::setInsecure()` para permitir a conexão HTTPS se
 - **Atendente**: login, estado do ESP32, emissão de senhas de teste sem hardware, chamar, repetir, iniciar, finalizar, ausente, histórico e indicadores.
 - **Painel público**: atualiza a cada 3 segundos e mostra a senha chamada, guichê e quatro chamadas anteriores.
 - **Acompanhar senha**: consulta a posição aproximada pelo código impresso.
-- **API**: `POST /api/eventos`, `POST /api/atendimento/simular`, `GET /api/comandos/pendentes`, `POST /api/comandos/:id/confirmacao`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/atendimento/chamar-proxima`, `POST /api/atendimento/:id/acao`, `GET /api/dashboard` e `GET /api/tickets/:codigo`.
+- **API**: `POST /api/eventos`, `POST /api/atendimento/simular`, `POST /api/public/senhas`, `GET /api/comandos/pendentes`, `POST /api/comandos/:id/confirmacao`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/atendimento/chamar-proxima`, `POST /api/atendimento/:id/acao`, `GET /api/dashboard` e `GET /api/tickets/:codigo`.
+
+### Autoatendimento pelo celular
+
+Depois de publicar o backend atualizado no Railway e executar `server/supabase/autoatendimento_publico.sql` no SQL Editor do Supabase, o formulário público fica em `https://SEU-DOMINIO-RAILWAY/retirar-senha`. Gere um QR Code apontando para esse link e coloque-o ao lado do totem. A pessoa abre o formulário no próprio celular, emite uma senha comum ou prioritária, acompanha a posição e pode salvar a senha como imagem ou compartilhá-la. A rota pública tem limite de solicitações por IP e não expõe a chave do ESP32.
 
 ## Variáveis que ficam em cada lugar
 

@@ -6,10 +6,13 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { supabase } from './supabase.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
 const jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret || jwtSecret.length < 32 || jwtSecret.startsWith('GERE_')) throw new Error('Preencha JWT_SECRET com um segredo aleatório de ao menos 32 caracteres.');
 
@@ -19,12 +22,21 @@ app.use(helmet());
 app.use(cors({ origin: process.env.CORS_ORIGIN === '*' ? '*' : (process.env.CORS_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean) }));
 app.use(express.json({ limit: '32kb' }));
 app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false }));
+app.use('/api/public/senhas', rateLimit({
+  windowMs: 60 * 1000,
+  limit: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas senhas solicitadas. Aguarde um minuto e tente novamente.' },
+}));
+app.use(express.static(publicDir, { index: false, maxAge: '1h' }));
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const fail = (res, status, message) => res.status(status).json({ error: message });
 const iso = date => new Date(date).toISOString();
 
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'e6-fila-api' }));
+app.get('/retirar-senha', (_req, res) => res.sendFile(path.join(publicDir, 'retirar-senha.html')));
 
 const deviceAuth = asyncRoute(async (req, res, next) => {
   const provided = Buffer.from(req.get('x-device-key') || '');
@@ -78,6 +90,16 @@ app.post('/api/atendimento/simular', requireUser, asyncRoute(async (req, res) =>
   const { data, error } = await supabase.rpc('emitir_senha_simulada', { p_request_id: requestId, p_tipo: tipo });
   if (error) throw error;
   res.status(data?.duplicada ? 200 : 201).json({ ticket: data, origem: 'app_teste' });
+}));
+
+app.post('/api/public/senhas', asyncRoute(async (req, res) => {
+  const tipo = req.body?.tipo;
+  if (!['comum', 'prioritaria'].includes(tipo)) return fail(res, 400, 'Tipo de senha inválido.');
+  const requestId = req.get('idempotency-key') || crypto.randomUUID();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return fail(res, 400, 'Identificador da solicitação inválido.');
+  const { data, error } = await supabase.rpc('emitir_senha_publica', { p_request_id: requestId, p_tipo: tipo });
+  if (error) throw error;
+  res.status(data?.duplicada ? 200 : 201).json({ ticket: data });
 }));
 
 app.get('/api/comandos/pendentes', deviceAuth, asyncRoute(async (req, res) => {
@@ -137,11 +159,12 @@ app.get('/api/dashboard', asyncRoute(async (_req, res) => {
 
 app.get('/api/tickets/:codigo', asyncRoute(async (req, res) => {
   const code = req.params.codigo.toUpperCase().slice(0, 20);
-  const { data: ticket, error } = await supabase.from('senhas').select('id,codigo,tipo,status,emitida_em,chamada_em,inicio_em,fim_em').eq('codigo', code).order('emitida_em', { ascending: false }).limit(1).maybeSingle();
+  const { data: row, error } = await supabase.from('senhas').select('id,codigo,tipo,status,emitida_em,chamada_em,inicio_em,fim_em,guiches(nome)').eq('codigo', code).order('emitida_em', { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
-  if (!ticket) return fail(res, 404, 'Não encontramos essa senha. Confira o código impresso.');
-  const { count, error: countError } = await supabase.from('senhas').select('id', { count: 'exact', head: true }).eq('fila_id', 1).eq('status', 'aguardando').lt('emitida_em', ticket.emitida_em);
+  if (!row) return fail(res, 404, 'Não encontramos essa senha. Confira o código impresso.');
+  const { count, error: countError } = await supabase.from('senhas').select('id', { count: 'exact', head: true }).eq('fila_id', 1).eq('status', 'aguardando').lt('emitida_em', row.emitida_em);
   if (countError) throw countError;
+  const ticket = { ...row, guiche: row.guiches?.nome || null };
   res.json({ senha: ticket, pessoas_a_frente: ticket.status === 'aguardando' ? (count || 0) : 0 });
 }));
 
